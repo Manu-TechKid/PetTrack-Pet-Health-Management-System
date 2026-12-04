@@ -3,6 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Disease, DiseaseDocument } from './schemas/disease.schema';
 import { CreateDiseaseDto } from './dto/create-disease.dto';
+import { UpdateDiseaseDto } from './dto/update-disease.dto';
 import { SymptomCheckDto } from './dto/symptom-check.dto';
 import { RiskLevel } from '../../common/enums/risk-level.enum';
 import { PetSpecies } from '../../common/enums/species.enum';
@@ -53,6 +54,44 @@ export class DiseasesService {
       throw new NotFoundException(`Disease with ID "${id}" not found`);
     }
     return disease;
+  }
+
+  // 4. Update a disease record (Admin only)
+  async update(id: string, updateDiseaseDto: UpdateDiseaseDto): Promise<Disease> {
+    const updatePayload: Partial<UpdateDiseaseDto> = {
+      ...updateDiseaseDto,
+      ...(updateDiseaseDto.symptoms && {
+        symptoms: updateDiseaseDto.symptoms.map((s: string) => s.trim().toLowerCase()),
+      }),
+    };
+
+    try {
+      const updatedDisease = await this.diseaseModel
+        .findByIdAndUpdate(id, updatePayload, { new: true })
+        .exec();
+
+      if (!updatedDisease) {
+        throw new NotFoundException(`Disease with ID "${id}" not found`);
+      }
+
+      return updatedDisease;
+    } catch (error: any) {
+      if (error.code === 11000) {
+        throw new ConflictException(
+          `Disease with name "${updateDiseaseDto.name}" already exists`,
+        );
+      }
+      throw error;
+    }
+  }
+
+  // 5. Delete a disease record (Admin only)
+  async remove(id: string): Promise<{ message: string }> {
+    const deletedDisease = await this.diseaseModel.findByIdAndDelete(id).exec();
+    if (!deletedDisease) {
+      throw new NotFoundException(`Disease with ID "${id}" not found`);
+    }
+    return { message: `Disease with ID "${id}" successfully removed` };
   }
 
   // 4. The Core Symptom Checker Algorithm

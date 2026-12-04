@@ -1,6 +1,17 @@
-import { Controller, Get, Post, Body, Param, Query, UseGuards } from '@nestjs/common';
+import {
+    Controller,
+    Get,
+    Post,
+    Patch,
+    Delete,
+    Body,
+    Param,
+    Query,
+    UseGuards,
+} from '@nestjs/common';
 import { DiseasesService } from './diseases.service';
 import { CreateDiseaseDto } from './dto/create-disease.dto';
+import { UpdateDiseaseDto } from './dto/update-disease.dto';
 import { SymptomCheckDto } from './dto/symptom-check.dto';
 import { PetSpecies } from '../../common/enums/species.enum';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
@@ -57,5 +68,29 @@ export class DiseasesController {
     @Get(':id')
     findOne(@Param('id') id: string) {
         return this.diseasesService.findOne(id);
+    }
+
+    /**
+     * PATCH /diseases/:id (Update disease record)
+     *  Access: (Authenticated: ADMIN)
+     *  Restricted to Admins
+     */
+    @UseGuards(JwtAuthGuard, RolesGuard)
+    @Roles(UserRole.ADMIN)
+    @Patch(':id')
+    update(@Param('id') id: string, @Body() updateDiseaseDto: UpdateDiseaseDto) {
+        return this.diseasesService.update(id, updateDiseaseDto);
+    }
+
+    /**
+     * DELETE /diseases/:id (Remove disease record)
+     *  Access: (Authenticated: ADMIN)
+     *  Restricted to Admins
+     */
+    @UseGuards(JwtAuthGuard, RolesGuard)
+    @Roles(UserRole.ADMIN)
+    @Delete(':id')
+    remove(@Param('id') id: string) {
+        return this.diseasesService.remove(id);
     }
 }

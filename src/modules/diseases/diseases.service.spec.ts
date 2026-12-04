@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getModelToken } from '@nestjs/mongoose';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { DiseasesService } from './diseases.service';
 import { Disease } from './schemas/disease.schema';
 import { PetSpecies } from '../../common/enums/species.enum';
@@ -27,6 +28,8 @@ describe('DiseasesService - Symptom Checker Business Rules', () => {
     find: jest.fn().mockReturnValue({
       exec: jest.fn().mockResolvedValue(mockDiseases),
     }),
+    findByIdAndUpdate: jest.fn(),
+    findByIdAndDelete: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -76,5 +79,68 @@ describe('DiseasesService - Symptom Checker Business Rules', () => {
 
     const highRiskMatch = result.matches.find((m) => m.riskLevel === RiskLevel.HIGH);
     expect(highRiskMatch?.triageGuidance).toBe('Arrange a veterinary examination promptly.');
+  });
+
+  it('should update a disease description and normalize updated symptoms', async () => {
+    const updatedDoc = {
+      ...mockDiseases[0],
+      description: 'Updated viral description',
+      symptoms: ['vomiting', 'fever'],
+    };
+    mockDiseaseModel.findByIdAndUpdate.mockReturnValue({
+      exec: jest.fn().mockResolvedValue(updatedDoc),
+    });
+
+    const result = await service.update('disease123', {
+      description: 'Updated viral description',
+      symptoms: [' Vomiting ', 'FEVER'],
+    });
+
+    expect(mockDiseaseModel.findByIdAndUpdate).toHaveBeenCalledWith(
+      'disease123',
+      {
+        description: 'Updated viral description',
+        symptoms: ['vomiting', 'fever'],
+      },
+      { new: true },
+    );
+    expect(result.description).toBe('Updated viral description');
+  });
+
+  it('should throw NotFoundException when updating a non-existent disease', async () => {
+    mockDiseaseModel.findByIdAndUpdate.mockReturnValue({
+      exec: jest.fn().mockResolvedValue(null),
+    });
+
+    await expect(
+      service.update('missingId', { description: 'Updated' }),
+    ).rejects.toThrow(NotFoundException);
+  });
+
+  it('should throw ConflictException when updating to a duplicate disease name', async () => {
+    mockDiseaseModel.findByIdAndUpdate.mockReturnValue({
+      exec: jest.fn().mockRejectedValue({ code: 11000 }),
+    });
+
+    await expect(
+      service.update('disease123', { name: 'Kennel Cough' }),
+    ).rejects.toThrow(ConflictException);
+  });
+
+  it('should delete a disease record by ID', async () => {
+    mockDiseaseModel.findByIdAndDelete.mockReturnValue({
+      exec: jest.fn().mockResolvedValue(mockDiseases[0]),
+    });
+
+    const result = await service.remove('disease123');
+    expect(result.message).toContain('successfully removed');
+  });
+
+  it('should throw NotFoundException when deleting a non-existent disease', async () => {
+    mockDiseaseModel.findByIdAndDelete.mockReturnValue({
+      exec: jest.fn().mockResolvedValue(null),
+    });
+
+    await expect(service.remove('missingId')).rejects.toThrow(NotFoundException);
   });
 });
