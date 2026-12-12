@@ -1,5 +1,6 @@
 import {
     BadRequestException,
+    ConflictException,
     ForbiddenException,
     Injectable,
     NotFoundException,
@@ -41,6 +42,24 @@ export class HealthCasesService {
     ): Promise<HealthCase> {
         // Reuses PetsService.findOne: checks pet exists (404) & OWNER ownership (403)
         const pet = await this.petsService.findOne(dto.petId, userId, userRole);
+
+        // Prevent duplicate active cases for the same pet
+        const activeFilter: any = {
+            pet: new Types.ObjectId(dto.petId),
+            status: {
+                $in: [
+                    CaseStatus.REPORTED,
+                    CaseStatus.UNDER_EXAMINATION,
+                    CaseStatus.IN_TREATMENT,
+                ],
+            },
+        };
+        const activeCase = await this.healthCaseModel.findOne(activeFilter).exec();
+        if (activeCase) {
+            throw new ConflictException(
+                `This pet already has an active health case (ID: "${activeCase._id}", status: ${activeCase.status}). Resolve or cancel it before opening a new one.`,
+            );
+        }
 
         if (dto.suspectedDiseaseId) {
             await this.diseasesService.findOne(dto.suspectedDiseaseId);
@@ -108,6 +127,10 @@ export class HealthCasesService {
         userId: string,
         userRole: UserRole,
     ): Promise<HealthCaseDocument> {
+        if (!Types.ObjectId.isValid(id)) {
+            throw new BadRequestException(`Invalid health case ID "${id}"`);
+        }
+
         const healthCase = await this.healthCaseModel
             .findById(id)
             .populate('pet', 'name species breed allergies')

@@ -1,0 +1,6 @@
+export enum TreatmentType {
+  MEDICATION = 'MEDICATION',
+  VACCINATION = 'VACCINATION',
+  PROCEDURE = 'PROCEDURE',
+  CARE_PLAN = 'CARE_PLAN',
+}

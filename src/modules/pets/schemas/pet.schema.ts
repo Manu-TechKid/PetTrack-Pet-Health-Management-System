@@ -33,8 +33,8 @@ export class Pet {
   @Prop({ type: [String], default: [] })
   allergies: string[];
 
-  // Microchips are unique globally; sparse index allows pets without a microchip
-  @Prop({ trim: true, unique: true, sparse: true, default: undefined })
+  // Microchips are unique globally; sparse index defined via PetSchema.index() below
+  @Prop({ trim: true, default: undefined })
   microchipId?: string;
 }
 

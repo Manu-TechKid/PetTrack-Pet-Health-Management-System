@@ -9,6 +9,8 @@ import { UsersModule } from './modules/users/users.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { PetsModule } from './modules/pets/pets.module';
 import { HealthCasesModule } from './modules/health-cases/health-cases.module';
+import { TreatmentsModule } from './modules/treatments/treatments.module';
+
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
 @Module({
@@ -39,6 +41,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     AuthModule, // Import AuthModule for authentication and authorization
     PetsModule, // Import PetsModule for pet management 
     HealthCasesModule, // Import HealthCasesModule for health case management
+    TreatmentsModule, // Import TreatmentsModule for treatment management
   ],
   controllers: [AppController],
   providers: [AppService],
